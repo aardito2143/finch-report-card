@@ -1,0 +1,17 @@
+.view-layout {
+  margin: 20px 0;
+}
+
+.view-title {
+  margin-bottom: 8px;
+  color: var(--text-primary);
+}
+
+.view-description {
+  color: var(--text-secondary);
+  margin-bottom: 20px;
+}
+
+.view-content {
+  margin-top: 16px;
+}
