@@ -139,8 +139,6 @@ The application integrates with the Finch API through a proxy server to handle C
 - **Employee Directory** (`/employer/directory`)
 - **Individual Details** (`/employer/individual`)
 - **Employment Information** (`/employer/employment`)
-- **Payment Data** (`/employer/payment`)
-- **Pay Statements** (`/employer/payment/pay-statement`)
 
 ### Batch Processing
 The application efficiently handles large datasets by:
