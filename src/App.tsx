@@ -7,13 +7,14 @@
 import React, { useState, lazy, Suspense } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { FinchData } from './types';
-import { fetchFinchData } from './services/finchService';
+import { fetchFinchData, fetchIntrospectData } from './services/finchService';
 import TokenInput from './components/common/TokenInput';
 import ErrorBoundary from './components/common/ErrorBoundary/ErrorBoundary';
-import { Box, Alert } from '@mui/material';
+import { Box, Alert, Typography, Chip } from '@mui/material';
 import Header from './components/common/Header/Header';
 import { BatchIndividualResponse } from './types/models/individual';
 import { BatchEmploymentResponse } from './types/models/employment';
+import { FinchIntrospectResponse } from './types/models/introspect';
 import logger from './utils/logger';
 import LoadingIndicator from './components/common/LoadingIndicator';
 import { SPACING } from './theme/spacing';
@@ -27,6 +28,7 @@ const EmploymentView = lazy(() => import('./components/views/EmploymentView/Empl
 function App() {
   const [token, setToken] = useState<string>('');
   const [data, setData] = useState<FinchData | null>(null);
+  const [introspectData, setIntrospectData] = useState<FinchIntrospectResponse | null>(null);
   const [batchIndividualData, setBatchIndividualData] = useState<BatchIndividualResponse[]>([]);
   const [batchEmploymentData, setBatchEmploymentData] = useState<BatchEmploymentResponse[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
@@ -40,6 +42,10 @@ function App() {
     setError(null);
     
     try {
+      // Fetch introspect data first to get payroll_provider_id
+      const introspect = await fetchIntrospectData(submittedToken);
+      setIntrospectData(introspect);
+      
       // Fetch main Finch data
       const finchData = await fetchFinchData(submittedToken);
       setData(finchData);
@@ -91,7 +97,7 @@ function App() {
             md: SPACING.LG
           }, 
           py: SPACING.LG, 
-          maxWidth: '100%',  // Was previously 1200px
+          maxWidth: '100%',
           width: '100%',
           mx: 'auto', 
           flex: 1
@@ -107,62 +113,130 @@ function App() {
           ) : !token ? (
             <TokenInput onSubmit={handleTokenSubmit} />
           ) : (
-            <Routes>
-              <Route 
-                path="/company" 
-                element={
-                  <Suspense fallback={<LoadingFallback />}>
-                    <CompanyView company={data?.company} />
-                  </Suspense>
-                } 
-              />
-              <Route 
-                path="/directory" 
-                element={
-                  <Suspense fallback={<LoadingFallback />}>
-                    <DirectoryView employees={data?.employees} />
-                  </Suspense>
-                } 
-              />
+            <>
+              {/* Display Payroll Provider ID */}
+              {introspectData && (
+                <Box sx={{ 
+                  mb: SPACING.MD, 
+                  p: SPACING.MD, 
+                  bgcolor: 'background.paper', 
+                  borderRadius: 1,
+                  border: '1px solid',
+                  borderColor: 'divider',
+                  boxShadow: 1
+                }}>
+                  <Box sx={{ 
+                    display: 'flex', 
+                    alignItems: 'center', 
+                    gap: 2,
+                    mb: 1
+                  }}>
+                    <Typography 
+                      variant="subtitle1" 
+                      sx={{ 
+                        fontWeight: 600,
+                        color: 'text.primary'
+                      }}
+                    >
+                      Payroll Provider ID:
+                    </Typography>
+                    <Typography 
+                      variant="body1" 
+                      sx={{ 
+                        fontFamily: 'monospace',
+                        color: 'text.primary',
+                        fontWeight: 500,
+                        bgcolor: 'grey.100',
+                        px: 1.5,
+                        py: 0.5,
+                        borderRadius: 2,
+                        border: '1px solid',
+                        borderColor: 'grey.300'
+                      }}
+                    >
+                      {introspectData.payroll_provider_id || 'Not available'}
+                    </Typography>
+                  </Box>
+                  <Typography 
+                    variant="body2" 
+                    sx={{ 
+                      color: 'text.secondary',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 1
+                    }}
+                  >
+                    <span style={{ fontWeight: 500 }}>Connection Status:</span>
+                    <Chip 
+                      label={introspectData.connection_status.status}
+                      size="small"
+                      color={
+                        introspectData.connection_status.status === 'connected' ? 'success' :
+                        introspectData.connection_status.status === 'pending' ? 'warning' : 'error'
+                      }
+                      variant="outlined"
+                    />
+                  </Typography>
+                </Box>
+              )}
               
-              <Route 
-                path="/individuals" 
-                element={
-                  <Suspense fallback={<LoadingFallback />}>
-                    {data?.employees && data.employees.length > 0 ? (
-                      <IndividualView
-                        data={batchIndividualData}
-                        isBatchData={true}
-                      />
-                    ) : (
-                      <Box sx={{ p: SPACING.MD, textAlign: 'center', color: 'text.secondary' }}>
-                        No individual data available
-                      </Box>
-                    )}
-                  </Suspense>
-                } 
-              />
-              
-              <Route 
-                path="/employment" 
-                element={
-                  <Suspense fallback={<LoadingFallback />}>
-                    {data?.employees && data.employees.length > 0 ? (
-                      <EmploymentView
-                        data={batchEmploymentData}
-                        isBatchData={true}
-                      />
-                    ) : (
-                      <Box sx={{ p: SPACING.MD, textAlign: 'center', color: 'text.secondary' }}>
-                        No employment data available
-                      </Box>
-                    )}
-                  </Suspense>
-                } 
-              />
-              
-              <Route path="/" element={<Navigate to="/company" replace />} />
-            </Routes>
+              <Routes>
+                <Route 
+                  path="/company" 
+                  element={
+                    <Suspense fallback={<LoadingFallback />}>
+                      <CompanyView company={data?.company} />
+                    </Suspense>
+                  } 
+                />
+                <Route 
+                  path="/directory" 
+                  element={
+                    <Suspense fallback={<LoadingFallback />}>
+                      <DirectoryView employees={data?.employees} />
+                    </Suspense>
+                  } 
+                />
+                
+                <Route 
+                  path="/individuals" 
+                  element={
+                    <Suspense fallback={<LoadingFallback />}>
+                      {data?.employees && data.employees.length > 0 ? (
+                        <IndividualView
+                          data={batchIndividualData}
+                          isBatchData={true}
+                        />
+                      ) : (
+                        <Box sx={{ p: SPACING.MD, textAlign: 'center', color: 'text.secondary' }}>
+                          No individual data available
+                        </Box>
+                      )}
+                    </Suspense>
+                  } 
+                />
+                
+                <Route 
+                  path="/employment" 
+                  element={
+                    <Suspense fallback={<LoadingFallback />}>
+                      {data?.employees && data.employees.length > 0 ? (
+                        <EmploymentView
+                          data={batchEmploymentData}
+                          isBatchData={true}
+                        />
+                      ) : (
+                        <Box sx={{ p: SPACING.MD, textAlign: 'center', color: 'text.secondary' }}>
+                          No employment data available
+                        </Box>
+                      )}
+                    </Suspense>
+                  } 
+                />
+                
+                <Route path="/" element={<Navigate to="/company" replace />} />
+              </Routes>
+            </>
           )}
         </ErrorBoundary>
       </Box>

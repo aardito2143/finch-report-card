@@ -29,20 +29,27 @@ app.post('/api/finch', async (req, res) => {
     // Simple path normalization
     const normalizedEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
     
-    // Ensure the employer prefix is present
-    const properEndpoint = normalizedEndpoint.includes('/employer/') ? 
-      normalizedEndpoint : 
-      `/employer${normalizedEndpoint}`;
+    // Handle different endpoint types
+    let properEndpoint;
+    if (normalizedEndpoint === '/introspect') {
+      // Introspect endpoint doesn't need employer prefix
+      properEndpoint = '/introspect';
+    } else if (normalizedEndpoint.includes('/employer/')) {
+      // Already has employer prefix
+      properEndpoint = normalizedEndpoint;
+    } else {
+      // Add employer prefix for other endpoints
+      properEndpoint = `/employer${normalizedEndpoint}`;
+    }
     
     const fullUrl = `https://api.tryfinch.com${properEndpoint}`;
     
     // Determine HTTP method based on endpoint
-    // Use GET for company, directory endpoints; POST for batch endpoints
     const isGetEndpoint = 
+      properEndpoint === '/introspect' ||
       properEndpoint.includes('/employer/company') || 
       properEndpoint.includes('/employer/directory') ||
       (properEndpoint.includes('/employer/payment') && !properEndpoint.includes('pay-statement'));
-      // Important: /employer/employment requires POST
     
     const method = isGetEndpoint ? 'GET' : 'POST';
     

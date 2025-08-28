@@ -1,7 +1,8 @@
 import axios from 'axios';
 import { fetchCompanyData } from './endpoints/companyService';
 import { fetchDirectoryData } from './endpoints/directoryService';
-import { FinchData } from '../types'; // Fixed import path
+import { FinchData } from '../types';
+import { FinchIntrospectResponse } from '../types/models/introspect';
 
 const PROXY_URL = 'http://localhost:3001/api/finch';
 
@@ -23,6 +24,24 @@ export const fetchIndividualDataById = async (token: string, individualId: strin
 };
 
 /**
+ * Fetches introspect data from Finch API
+ */
+export const fetchIntrospectData = async (token: string): Promise<FinchIntrospectResponse> => {
+  try {
+    const response = await axios.post(PROXY_URL, {
+      endpoint: '/introspect',
+      token,
+      method: 'GET'
+    });
+    
+    return response.data;
+  } catch (error) {
+    console.error('Error fetching introspect data:', error);
+    throw handleApiError(error);
+  }
+};
+
+/**
  * Main function to fetch all Finch data
  */
 export const fetchFinchData = async (token: string): Promise<FinchData> => {
@@ -39,7 +58,7 @@ export const fetchFinchData = async (token: string): Promise<FinchData> => {
     };
   } catch (error) {
     console.error('Error fetching Finch data:', error);
-    throw error; // Re-throw to let the calling code handle it
+    throw error;
   }
 };
 
